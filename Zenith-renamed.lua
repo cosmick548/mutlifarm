@@ -9312,22 +9312,61 @@ do -- Functions
         Services.TeleportService:Teleport(10179538382)
     end
 
-        South_Bronx.Rejoin = function(Self, Skip_Statistics, Block_Someone)
-        if South_Bronx.Rejoining then return end
+    South_Bronx.Rejoin = function(Self, Skip_Statistics, Block_Someone)
+        if South_Bronx.Rejoining then
+            return
+        end
+
         South_Bronx.Rejoining = true
+
         Config["Statistics"]["Times Rejoined"] += 1
 
-        local Key = script_key or getgenv().script_key or ""
+        do -- Save Farming Data
+            if not Skip_Statistics then
+                if not isfolder("Sable South Bronx Multi Farm Files") then
+                    makefolder("Sable South Bronx Multi Farm Files")
+                end
 
-        queue_on_teleport([[
-            shared.Sable_Auto_Rejoiner = true
-            task.wait(25)
-            script_key = "]] .. Key .. [["
-            getrenv().gcinfo = function()
-                return Random.new():NextInteger(5000, 20000)
+                for Index, Table in next, Config do
+                    if typeof(Table) ~= "table" then
+                        continue
+                    end
+
+                    local Flag = Index
+
+                    for Index, Value in next, Table do
+                        if typeof(Value) == "Color3" then
+                            writefile(string.format("Sable South Bronx Multi Farm Files/%s.%s", Flag, Index), string.format("return Color3.new(%s)", tostring(Value)))
+                            continue
+                        end
+
+                        writefile(string.format("Sable South Bronx Multi Farm Files/%s.%s", Flag, Index), tostring(Value))
+                    end
+                end
             end
-            loadstring(game:HttpGet("https://api.luarmor.net/files/v4/loaders/c0195510cb38a00edfe05d3c8a2c283d.lua"))()
-        ]])
+        end
+
+        if Auto_Join_Console_Servers and Auto_Block_On_Start then
+            queue_on_teleport([[
+                local queue_on_teleport = queue_on_teleport or queueonteleport
+
+                queue_on_teleport([=[
+                    getgenv().Auto_Block_On_Start = true
+                    task.wait(30)
+                    loadstring(readfile("sablemultifarm.lua"))()
+                ]=])
+            ]])
+        else
+            queue_on_teleport([[
+                local queue_on_teleport = queue_on_teleport or queueonteleport
+
+                queue_on_teleport([=[
+                    shared.Sable_Auto_Rejoiner = true
+                    task.wait(30)
+                    loadstring(readfile("sablemultifarm.lua"))()
+                ]=])
+            ]])
+        end
 
         South_Bronx:Join_Console_Servers(Block_Someone)
     end
@@ -9436,12 +9475,12 @@ end)
 
 if shared.Sable_Auto_Rejoiner then
     pcall(function()
-        for _, Connection in pairs(getconnections(PlayerGui().IntroUI.SurfaceGui.Frame.Play.MouseButton1Click)) do
+        for Index, Connection in pairs(getconnections(PlayerGui().IntroUI.SurfaceGui.Frame.Play.MouseButton1Click)) do
             Connection:Fire()
         end
+
         task.wait(5)
     end)
-end
 
     if isfolder("Sable South Bronx Multi Farm Files") then
         for Index, Real_File in pairs(listfiles("Sable South Bronx Multi Farm Files")) do
