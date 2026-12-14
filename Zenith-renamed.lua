@@ -12451,7 +12451,7 @@ do -- Library
     Window:ConnectGlobalChat()
 end
 
-South_Bronx:Play_Classic_Notification("https://discord.gg/gq9vAR7tCD")
+South_Bronx:Play_Classic_Notification("discord.gg/zenithub")
 
 SableLibrary = Library
 Script_Loaded = true
