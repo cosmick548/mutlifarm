@@ -12048,17 +12048,25 @@ do -- Library
                     Scrolling = false,
                 })
 
+                -- Do not start farming automatically when the script loads.
+                Config["Main Settings"]["Autofarming"] = false
+
                 Main_Settings:AddToggle({
                     Name = "Autofarming",
                     Flag = "Main/Farming/Main_Settings/Autofarming",
-                    Default = Config["Main Settings"]["Autofarming"],
+                    Default = false,
                     Callback = function(Value)
                         Config["Main Settings"]["Autofarming"] = Value
 
-                        if not Value and South_Bronx.Multi_Farm_Thread then
-                            task.cancel(South_Bronx.Multi_Farm_Thread)
-                            South_Bronx.Multi_Farm_Thread = nil
-                        else
+                        if not Value then
+                            if South_Bronx.Multi_Farm_Thread then
+                                task.cancel(South_Bronx.Multi_Farm_Thread)
+                                South_Bronx.Multi_Farm_Thread = nil
+                            end
+                            return
+                        end
+
+                        if not South_Bronx.Multi_Farm_Thread then
                             South_Bronx.Multi_Farm_Thread = task.spawn(South_Bronx.Init_Main)
                             table.insert(Threads, South_Bronx.Multi_Farm_Thread)
                         end
