@@ -9659,7 +9659,7 @@ do -- Body (Main)
                 FPS_Set = true
             end
 
-            TextLabel.Text = "<font color='" .. Accent_Color_Hex .. "'>Zenithz Sable</font>\nperformance saver"
+            TextLabel.Text = "<font color='" .. Accent_Color_Hex .. "'>Zenith</font>\nperformance saver"
         end)))
     end
 
