@@ -5915,7 +5915,7 @@ local Library do
                     BorderColor3 = FromRGB(0, 0, 0),
                     AnchorPoint = Vector2New(0.5, 0),
                     BorderSizePixel = 0,
-                    Position = UDim2New(0.5, 0, 1, 8),
+                    Position = UDim2New(0.5, 0, 1, -10),
                     Size = UDim2New(0, 0, 0, 45),
                     ZIndex = 2,
                     AutomaticSize = Enum.AutomaticSize.X,
@@ -5942,6 +5942,8 @@ local Library do
                 Instances:Create("UIPadding", {
                     Parent = Items["Holder"].Instance,
                     Name = "\0",
+                    PaddingTop = UDimNew(0, 2),
+                    PaddingBottom = UDimNew(0, 11),
                     PaddingRight = UDimNew(0, 8),
                     PaddingLeft = UDimNew(0, 8)
                 })
@@ -6552,7 +6554,7 @@ local Library do
                     AnchorPoint = Vector2New(0, 0.5),
                     Image = "rbxassetid://"..Page.Icon,
                     BackgroundTransparency = 1,
-                    Position = UDim2New(0, 5, 0.5, 0),
+                    Position = UDim2New(0, 5, 0.5, -8),
                     ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(255, 255, 255)
@@ -6572,7 +6574,7 @@ local Library do
                     BorderColor3 = FromRGB(0, 0, 0),
                     Text = Page.Name,
                     BackgroundTransparency = 1,
-                    Position = UDim2New(0, 32, 0.5, 0),
+                    Position = UDim2New(0, 32, 0.5, -8),
                     AutomaticSize = Enum.AutomaticSize.X,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(255, 255, 255)
@@ -6812,7 +6814,7 @@ local Library do
                     AnchorPoint = Vector2New(0, 0.5),
                     Image = "rbxassetid://"..SubPage.Icon,
                     BackgroundTransparency = 1,
-                    Position = UDim2New(0, 5, 0.5, 0),
+                    Position = UDim2New(0, 5, 0.5, -8),
                     ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(255, 255, 255)
@@ -6832,7 +6834,7 @@ local Library do
                     BorderColor3 = FromRGB(0, 0, 0),
                     Text = SubPage.Name,
                     BackgroundTransparency = 1,
-                    Position = UDim2New(0, 32, 0.5, 0),
+                    Position = UDim2New(0, 32, 0.5, -8),
                     AutomaticSize = Enum.AutomaticSize.X,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(255, 255, 255)
@@ -8811,7 +8813,7 @@ do
             local TabBar = NativeWindow.Items and NativeWindow.Items["Pages"] and NativeWindow.Items["Pages"].Instance
             if TabBar then
                 TabBar.AnchorPoint = Vector2.new(0.5, 0)
-                TabBar.Position = UDim2.new(0.5, 0, 1, 8)
+                TabBar.Position = UDim2.new(0.5, 0, 1, -10)
             end
         end)
         local Title = NativeWindow.Items and NativeWindow.Items["WindowTitle"] and NativeWindow.Items["WindowTitle"].Instance
@@ -9044,7 +9046,7 @@ while not CurrentCamera do
     task.wait()
     CurrentCamera = Workspace.CurrentCamera
 end
-local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
+RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
 
 local Script_Loaded = false
 Accent_Color = Color3.fromRGB(25, 125, 225)
@@ -9633,7 +9635,44 @@ do -- Body (Main)
     end
 
     do -- Statistics
-        local Old_Money, Money_Offset, Extra_Cash, Sent_Webhook = Money(), 0, Config.Statistics["Cash Made"] or 0, false
+        local Track = {
+            Old_Money = Money(),
+            Money_Offset = 0,
+            Extra_Cash = Config.Statistics["Cash Made"] or 0,
+            Sent_Webhook = false,
+        }
+
+        South_Bronx.Reset_Statistics = function()
+            local ok, current = pcall(Money)
+            current = (ok and current) or 0
+            Track.Old_Money = current
+            Track.Money_Offset = 0
+            Track.Extra_Cash = 0
+            Track.Sent_Webhook = false
+
+            Config.Statistics["Current Cash"] = current
+            Config.Statistics["Cash Made Offset"] = 0
+            Config.Statistics["Break Needed"] = false
+            Config.Statistics["Times Rejoined"] = 0
+            Config.Statistics["Runtime"] = 0
+            Config.Statistics["Cash Made"] = 0
+            Config.Statistics["Casinos Robbed"] = 0
+            Config.Statistics["Cars Robbed"] = 0
+            Config.Statistics["Stores Robbed"] = 0
+            Config.Statistics["Chips Fed"] = 0
+            Config.Statistics["Cards Swiped"] = 0
+            Config.Statistics["Marshmallows Sold"] = 0
+
+            if SableLibrary and SableLibrary.Notify then
+                pcall(function()
+                    SableLibrary:Notify({
+                        Title = "Zenith | Statistics",
+                        Description = "Farming stats have been reset.",
+                        Duration = 4
+                    })
+                end)
+            end
+        end
 
         table.insert(Threads, task.spawn(function()
             while task.wait(1) do
@@ -9675,16 +9714,16 @@ do -- Body (Main)
             Config.Statistics["Current Cash"] = Current_Money
 
             if Config["Main Settings"].Autofarming then
-                Config.Statistics["Cash Made"] = Current_Money - (Old_Money) - Money_Offset + Extra_Cash
+                Config.Statistics["Cash Made"] = Current_Money - (Track.Old_Money) - Track.Money_Offset + Track.Extra_Cash
             else
-                Money_Offset = Current_Money - Old_Money
+                Track.Money_Offset = Current_Money - Track.Old_Money
             end
 
             if Config["Main Settings"].Autofarming and Config["Goal Settings"]["Enabled"] and Current_Money >= Config["Goal Settings"]["Target Amount"] then
                 LocalPlayer:Kick(string.format("Zenith | You have reached your goal of $%s.", Comma_Value(Config["Goal Settings"]["Target Amount"])))
 
-                if not Sent_Webhook then
-                    Sent_Webhook = true
+                if not Track.Sent_Webhook then
+                    Track.Sent_Webhook = true
                     pcall(South_Bronx.Send_Alert_Webhook, "Goal Reached", string.format("You have reached your goal of $%s.", Comma_Value(Config["Goal Settings"]["Target Amount"])))
                 end
 
@@ -10212,7 +10251,16 @@ do -- Body (Main)
 
             Backpack = function()
                 local BackpacksUIHandler = require(PlayerScripts()["Client.Initializer"].Modules.Gameplay.NPCInteractions.BackpacksUIHandler)
-                local GetStat = RemoteEvents:WaitForChild("GetStat")
+                local RE = RemoteEvents or (ReplicatedStorage and (ReplicatedStorage:FindFirstChild("RemoteEvents") or ReplicatedStorage:WaitForChild("RemoteEvents", 10)))
+                if not RE then
+                    warn("[Zenith] RemoteEvents missing in Backpack(); aborting backpack init.")
+                    return
+                end
+                local GetStat = RE:FindFirstChild("GetStat") or RE:WaitForChild("GetStat", 10)
+                if not GetStat then
+                    warn("[Zenith] GetStat remote missing in Backpack(); aborting backpack init.")
+                    return
+                end
 
                 local Closet = GetStat:InvokeServer(
                     "Character",
@@ -12304,6 +12352,16 @@ do -- Library
                         end
                     end)
                 end)))
+
+                Statistics:AddButton({
+                    Name = "Reset Stats",
+                    Confirmation = true,
+                    Callback = function()
+                        if South_Bronx.Reset_Statistics then
+                            South_Bronx.Reset_Statistics()
+                        end
+                    end
+                })
             end
 
             task.wait(.05)
