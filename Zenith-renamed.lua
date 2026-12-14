@@ -8710,8 +8710,10 @@ local Library do
     end
 
     Library.Init = function(self)
-        local AutoloadConfig = readfile(Library.Folders.Directory .. "/AutoLoadConfig (do not modify this).json")
-        local AutoloadTheme = readfile(Library.Folders.Directory .. "/AutoLoadTheme (do not modify this).json")
+        local AutoloadConfigPath = Library.Folders.Directory .. "/AutoLoadConfig (do not modify this).json"
+        local AutoloadThemePath = Library.Folders.Directory .. "/AutoLoadTheme (do not modify this).json"
+        local AutoloadConfig = isfile(AutoloadConfigPath) and readfile(AutoloadConfigPath) or ""
+        local AutoloadTheme = isfile(AutoloadThemePath) and readfile(AutoloadThemePath) or ""
         
         if AutoloadConfig ~= "" then
             local Success, Result = Library:LoadConfig(AutoloadConfig)
@@ -8936,15 +8938,15 @@ local Services = setmetatable({}, {
     end
 })
 
-local Players = Services.Players
-local RunService = Services.RunService
+Players = Services.Players
+RunService = Services.RunService or game:GetService("RunService")
 
-local LocalPlayer = Players.LocalPlayer
+LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
-local South_Bronx, Garbage = {}, getgc(true)
+South_Bronx, Garbage = {}, (type(getgc) == "function" and getgc(true)) or {}
 
-South_Bronx.Threads = {}; local Threads = South_Bronx.Threads
-South_Bronx.Connections = {}; local Connections = South_Bronx.Connections
+South_Bronx.Threads = {}; Threads = South_Bronx.Threads
+South_Bronx.Connections = {}; Connections = South_Bronx.Connections
 
 South_Bronx.Bypass = (function(Debug)
     local Closures = {
@@ -9028,21 +9030,25 @@ end)
 
 South_Bronx.Bypass(false)
 
-local Workspace = Services.Workspace
-local GuiService = Services.GuiService
-local LogService = Services.LogService
-local HttpService = Services.HttpService
-local VirtualUser = Services.VirtualUser
-local UserInputService = Services.UserInputService
-local ReplicatedStorage = Services.ReplicatedStorage
-local VirtualInputManager = Services.VirtualInputManager
+Workspace = Services.Workspace
+GuiService = Services.GuiService
+LogService = Services.LogService
+HttpService = Services.HttpService
+VirtualUser = Services.VirtualUser
+UserInputService = Services.UserInputService
+ReplicatedStorage = Services.ReplicatedStorage
+VirtualInputManager = Services.VirtualInputManager
 
-local CurrentCamera = Workspace.CurrentCamera
+CurrentCamera = Workspace.CurrentCamera
+while not CurrentCamera do
+    task.wait()
+    CurrentCamera = Workspace.CurrentCamera
+end
 local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
 
 local Script_Loaded = false
-local Accent_Color = Color3.fromRGB(25, 125, 225)
-local Accent_Color_Hex = "#" .. Accent_Color:ToHex()
+Accent_Color = Color3.fromRGB(25, 125, 225)
+Accent_Color_Hex = "#" .. Accent_Color:ToHex()
 
 South_Bronx.Config = {
     ["Main Settings"] = {
@@ -9087,7 +9093,7 @@ South_Bronx.Config = {
         ["Webhook Intervals"] = 5,
         ["Webhook URL"] = "",
     };
-}; local Config = South_Bronx.Config
+}; Config = South_Bronx.Config
 
 do -- Globals
     local Old_fireproximityprompt = getgenv().fireproximityprompt
@@ -9372,7 +9378,7 @@ if getgenv().Auto_Block_On_Start then
     return South_Bronx:Rejoin(true, true)
 end
 
-local function Format_Time(Seconds)
+function Format_Time(Seconds)
     local hours = math.floor(Seconds / 3600)
     local minutes = math.floor((Seconds % 3600) / 60)
     local seconds = math.floor(Seconds % 60)
@@ -9380,7 +9386,7 @@ local function Format_Time(Seconds)
     return string.format("%02d:%02d:%02d", hours, minutes, seconds)
 end
 
-local function Comma_Value(Number)
+function Comma_Value(Number)
     local Formatted, Replaced = tostring(Number), nil
 
     while true do
@@ -9394,31 +9400,31 @@ local function Comma_Value(Number)
     return Formatted
 end
 
-local Character = LPH_NO_VIRTUALIZE(function()
+Character = LPH_NO_VIRTUALIZE(function()
     return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
 end)
 
-local Backpack = LPH_NO_VIRTUALIZE(function()
+Backpack = LPH_NO_VIRTUALIZE(function()
     return LocalPlayer:WaitForChild("Backpack")
 end)
 
-local PlayerGui = LPH_NO_VIRTUALIZE(function()
+PlayerGui = LPH_NO_VIRTUALIZE(function()
     return LocalPlayer:WaitForChild("PlayerGui")
 end)
 
-local PlayerScripts = LPH_NO_VIRTUALIZE(function()
+PlayerScripts = LPH_NO_VIRTUALIZE(function()
     return LocalPlayer:WaitForChild("PlayerScripts")
 end)
 
-local ClassicNotification = LPH_NO_VIRTUALIZE(function()
+ClassicNotification = LPH_NO_VIRTUALIZE(function()
     return PlayerGui():WaitForChild("PlayerUI").Notifications.Classic
 end)
 
-local TaskUpdate = LPH_NO_VIRTUALIZE(function()
+TaskUpdate = LPH_NO_VIRTUALIZE(function()
     return PlayerGui():WaitForChild("PlayerUI").Notifications.TaskUpdate.TextLabel
 end)
 
-local Money = LPH_NO_VIRTUALIZE(function()
+Money = LPH_NO_VIRTUALIZE(function()
     local Cash = PlayerGui():WaitForChild("PlayerUI").Money.Amount.Text:match("%$([%d,]+)") or "0"
     Cash = Cash:gsub(",", "")
     Cash = tonumber(Cash) or 0
@@ -9473,6 +9479,10 @@ do -- Body (Main)
     Items.ResetOnSpawn = false
     Items.IgnoreGuiInset = true
 
+    if type(Garbage) ~= "table" then
+        Garbage = {}
+    end
+
     for Index, Value in next, Garbage do 
         if typeof(Value) ~= "table" then
             continue
@@ -9493,14 +9503,17 @@ do -- Body (Main)
     end
 
     do -- Anti Idle
-        table.insert(Connections, LocalPlayer.Idled:Connect(function()
-            VirtualUser:CaptureController()
-            VirtualUser:ClickButton2(Vector2.new())
-        end))
+        if LocalPlayer and LocalPlayer.Idled then
+            table.insert(Connections, LocalPlayer.Idled:Connect(function()
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton2(Vector2.new())
+            end))
+        end
     end
 
     do -- Auto Safezone and Anti Seat
-        table.insert(Connections, RunService.RenderStepped:Connect(LPH_NO_VIRTUALIZE(function()
+        if RunService and RunService.RenderStepped then
+            table.insert(Connections, RunService.RenderStepped:Connect(LPH_NO_VIRTUALIZE(function()
             if not Config["Main Settings"].Autofarming then
                 South_Bronx.Healing = false
                 return
@@ -9520,7 +9533,8 @@ do -- Body (Main)
                     South_Bronx.Healing = false
                 end
             end)
-        end)))
+            end)))
+        end
     end
 
     do -- Auto Rejoiner
@@ -9551,7 +9565,8 @@ do -- Body (Main)
             end
         end))
         
-        table.insert(Connections, LogService.MessageOut:Connect(function(Message, MessageType)
+        if LogService and LogService.MessageOut then
+            table.insert(Connections, LogService.MessageOut:Connect(function(Message, MessageType)
             if MessageType ~= Enum.MessageType.MessageError then
                 return
             end
@@ -9568,7 +9583,8 @@ do -- Body (Main)
                 pcall(South_Bronx.Send_Alert_Webhook, "Rejoining", "You got kicked by the server.")
                 South_Bronx:Rejoin()
             end
-        end))
+            end))
+        end
     end
 
     do -- Performance Saver
@@ -12135,7 +12151,7 @@ do -- Library
             task.wait(.05)
 
             do -- Goal Settings
-                local Goal_Settings, Goal_Progress_Label, Target_Amount_Slider = Tabs.Main[1]:AddSection({
+                local Goal_Settings, Target_Amount_Slider = Tabs.Main[1]:AddSection({
                     Name = "Goal Settings",
                     Description = "Settings for the goal system.",
                     Side = 1,
@@ -12408,4 +12424,3 @@ South_Bronx:Play_Classic_Notification("discord.gg/zenithub")
 
 SableLibrary = Library
 Script_Loaded = true
-end
